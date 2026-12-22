@@ -7,7 +7,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const img=(p,w=342)=>p?`https://image.tmdb.org/t/p/w${w}${esc(p)}`:'';
 let view='home', person=null, sort='date', shown={}, cache={}, results=[], navId=0, all=false, trend=null;
 
-const apiKey=()=>(typeof TMDB_KEY!=='undefined'&&TMDB_KEY.trim())||db.key;
+const apiKey=()=>(typeof TMDB_KEY!=='undefined'&&TMDB_KEY.trim())||'6b561348a26887e83c947854ea52e2c2';
 async function api(path,params={}){
   const u=new URL('https://api.themoviedb.org/3'+path);
   u.search=new URLSearchParams({language:'fr-FR',...params});
