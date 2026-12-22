@@ -34,7 +34,7 @@ async function readConfig(){
     db.dirty=true;store();clearTimeout(wait);wait=setTimeout(push,800);
   };
   async function load(u){
-    user=u;ready=false;window.userMail=u.email;window.authError='';$('#auth').hidden=true;$('#logout').hidden=false;render();
+    user=u;ready=false;window.userMail=u.email;window.authError='';$('#auth').hidden=true;render();
     if(db.uid&&db.uid!==u.id) db={key:'',films:{},people:{}};
     const {data,error}=await sb.from('library').select('data').maybeSingle();
     if(error) return fault('Connecté, mais lecture des films impossible : '+error.message);
@@ -62,10 +62,5 @@ async function readConfig(){
       :await sb.auth.signInWithPassword({email,password});
     const fr={'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirmez d’abord votre adresse avec le lien reçu par e-mail.','User already registered':'Un compte existe déjà avec cet e-mail.'};
     msg(error?fr[error.message]||error.message:action==='reset'||(action==='up'&&!data.session)?'Consultez votre boîte e-mail.':'');
-  });
-  $('#logout').addEventListener('click',async()=>{
-    clearTimeout(wait);await push();
-    if(db.dirty&&!confirm('Des changements ne sont pas synchronisés et seront perdus. Se déconnecter ?')) return;
-    ready=false;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload();
   });
 }catch(e){fault('Connexion indisponible : '+e.message)}})();
