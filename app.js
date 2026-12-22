@@ -7,13 +7,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const img=(p,w=342)=>p?`https://image.tmdb.org/t/p/w${w}${esc(p)}`:'';
 let view='home', person=null, sort='date', shown={}, cache={}, results=[], navId=0, all=false, trend=null;
 
+const apiKey=()=>(typeof TMDB_KEY!=='undefined'&&TMDB_KEY.trim())||db.key;
 async function api(path,params={}){
   const u=new URL('https://api.themoviedb.org/3'+path);
   u.search=new URLSearchParams({language:'fr-FR',...params});
   const opt={};
-  if(db.key.length>40) opt.headers={Authorization:'Bearer '+db.key}; else u.searchParams.set('api_key',db.key);
+  const key=apiKey();
+  if(!key) throw new Error('Le catalogue de films n’est pas encore branché (TMDB_KEY dans config.js).');
+  if(key.length>40) opt.headers={Authorization:'Bearer '+key}; else u.searchParams.set('api_key',key);
   const r=await fetch(u,opt);
-  if(!r.ok) throw new Error(r.status===401?'Clé TMDB refusée. Vérifiez-la dans Réglages.':'TMDB ne répond pas (erreur '+r.status+').');
+  if(!r.ok) throw new Error(r.status===401?'Clé TMDB refusée. Vérifiez TMDB_KEY dans config.js.':'Le catalogue ne répond pas (erreur '+r.status+').');
   return r.json();
 }
 
@@ -48,44 +51,50 @@ const sorter=()=>`<label>Trier par <select id="sort">${[['date','date'],['pop','
 
 function render(){
   shown={};
-  const tabs={home:['⌂','Accueil'],want:['★','À voir'],sugg:['✦','Suggestions'],stats:['▥','Stats'],set:['⚙','Réglages']};
+  document.documentElement.classList.toggle('pink',!!db.pink);$('#pink').checked=!!db.pink;
+  const tabs={home:['⌂','Accueil'],want:['★','À voir'],sugg:['✦','Suggestions'],stats:['▥','Stats']};
   $('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-a="go" data-id="${k}" class="${view===k?'on':''}">${v[0]}<span>${v[1]}</span></button>`).join('');
   panel();
   const app=$('#app');
-  if(!db.key&&view!=='set') view='set';
+  
   if(view==='home'){
     const open=[...app.querySelectorAll('details[open]')].map(d=>d.dataset.k);
+    if(openKey){open.push(openKey);openKey=''}
     const ps=Object.entries(db.people);
     loadTrend();
     app.innerHTML=hero()+((db.history||[]).length?`<h2>Recherches récentes</h2><div class="row">${db.history.map(h=>`<button data-a="open" data-id="${h.id}" data-role="${h.role}" data-name="${esc(h.name)}">${esc(h.name)}</button>`).join('')}<button data-a="clear">Effacer l’historique</button></div>`:'')+`<h2>Mes filmographies</h2>`+(ps.length?`<div class="row">${sorter()}</div><br>`+ps.map(([k,p])=>{
       const films=p.films.map(i=>db.films[i]).filter(Boolean), n=films.filter(f=>f.s).length;
       return `<details data-k="${k}" ${open.includes(k)?'open':''}><summary><b>${esc(p.name)}</b> (${ROLES[p.role]}) : ${n} sur ${films.length} vus<progress max="${films.length||1}" value="${n}"></progress></summary>
-      <button data-a="open" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">Actualiser la fiche</button>${grid(sorted(films))}</details>`}).join(''):'<p>Cherchez une personne ci-dessus, puis suivez-la pour la retrouver ici.</p>');
+      <button data-a="open" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">Actualiser la fiche</button>${grid(sorted(films))}</details>`}).join(''):'<p>Tapez le nom d’un acteur ou d’un réalisateur en haut, puis validez : tous ses films arrivent ici.</p>');
   } else if(view==='person'){
     const k=person.id+'-'+person.role, n=person.films.filter(f=>db.films[f.id]?.s).length;
     app.innerHTML=`<h2>${esc(person.name)}</h2><p>${n} vus sur ${person.films.length} films</p><div class="row">
     ${Object.entries(ROLES).map(([r,l])=>`<button data-a="open" data-id="${person.id}" data-role="${r}" data-name="${esc(person.name)}" class="${person.role===r?'on':''}">${l}</button>`).join('')}
     <button class="main" data-a="follow">${db.people[k]?'Ne plus suivre':'Suivre'}</button>${sorter()}<label><input type="checkbox" id="all" ${all?'checked':''}> Tout afficher (documentaires, téléfilms, à venir, apparitions)</label></div><br>${person.films.length?grid(sorted(person.films)):'<p>Aucun film pour ce métier.</p>'}`;
   } else if(view==='want'){
-    const w=Object.values(db.films).filter(f=>f.w&&!f.s);
-    app.innerHTML='<h2>À voir</h2>'+(w.length?'<button class="main" data-a="random">Choisir au hasard</button><p id="pick"></p>'+grid(sorted(w)):'<p>Ajoutez des films avec le bouton « À voir ».</p>');
+    const w=toWatch();
+    app.innerHTML='<h2>À voir ('+w.length+')</h2>'+(w.length?'<p>Les films non vus de vos filmographies et vos favoris ★.</p><div class="row"><button class="main" data-a="random">Choisir au hasard</button>'+sorter()+'</div><p id="pick"></p>'+grid(sorted(w)):'<p>Ajoutez un acteur ou un réalisateur, ou commencez par ces films du moment.</p>'+grid(trend||[]));
+    loadTrend();
   } else if(view==='stats'){
-    const s=seen(), min=s.reduce((a,f)=>a+(f.r||0),0), dec={};
-    s.forEach(f=>{if(f.d){const d=f.d.slice(0,3)+'0';dec[d]=(dec[d]||0)+1}});
-    app.innerHTML=`<h2>Statistiques</h2><p><b>${s.length}</b> films vus, environ <b>${Math.round(min/60)}</b> heures</p>`+Object.keys(dec).sort().map(d=>`<p>Années ${d} : ${dec[d]}<progress max="${s.length}" value="${dec[d]}"></progress></p>`).join('');
-  } else if(view==='set'){
-    app.innerHTML=`<h2>Réglages</h2><p>Collez votre clé API TMDB (gratuite, sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a>). Elle reste dans ce navigateur.</p>
-    <div class="row"><input id="key" type="password" value="${esc(db.key)}" aria-label="Clé API"><button class="main" data-a="key">Enregistrer la clé</button></div>
-    <h2>Mes données</h2><div class="row"><button data-a="export">Exporter</button><label>Importer <input type="file" id="import" accept=".json"></label></div>
-    <h2>À propos</h2><p><small>This product uses the TMDB API but is not endorsed or certified by TMDB.<br>Données et affiches : <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</small></p>`;
+    const s=seen(), min=s.reduce((a,f)=>a+(f.r||0),0), dec={}, gen={};
+    s.forEach(f=>{if(f.d){const d='Années '+f.d.slice(0,3)+'0';dec[d]=(dec[d]||0)+1}(f.g||[]).forEach(g=>{const n=GENRES[g]||'Autre';gen[n]=(gen[n]||0)+1})});
+    const bars=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p>${k} : ${v}<progress max="${s.length}" value="${v}"></progress></p>`).join('')||'<p>Cochez un film « Vu » pour remplir ce graphique.</p>';
+    app.innerHTML=`<h2>Statistiques</h2><div class="tiles">${[[s.length,'films vus'],[Math.round(min/60),'heures environ'],[Object.keys(db.people).length,'filmographies'],[toWatch().length,'films à voir']].map(t=>`<div><strong>${t[0]}</strong>${t[1]}</div>`).join('')}</div><h2>Genres</h2>${bars(gen)}<h2>Décennies</h2>${bars(dec)}`;
   }
 }
 
 async function suggestions(){
   const id=navId, app=$('#app'), base=seen().sort((a,b)=>b.at-a.at).slice(0,12);
-  if(!base.length){app.innerHTML='<p>Marquez quelques films comme vus pour obtenir des suggestions.</p>';return}
+  if(!base.length){
+    app.innerHTML='<p>Recherche d’idées…</p>';
+    const [p,m]=await Promise.all([api('/person/popular'),api('/movie/top_rated')]);
+    if(id!==navId) return;
+    shown={};
+    app.innerHTML=`<h2>Pour commencer</h2><p>Cochez des films vus et ces idées s’adapteront à vos goûts.</p><div class="row">${p.results.slice(0,10).map(x=>`<button data-a="pick" data-id="${x.id}" data-role="${esc(x.known_for_department)}" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div><h2>Les mieux notés</h2>${grid(m.results.slice(0,18).map(slim))}`;
+    return;
+  }
   app.innerHTML='<p>Analyse de vos films…</p>';
-  const all=await Promise.all(base.map(f=>cache[f.id]||=api(`/movie/${f.id}`,{append_to_response:'credits,recommendations'})));
+  const all=await Promise.all(base.map(f=>cache[f.id]||=api(`/movie/${f.id}`,{append_to_response:'credits,recommendations'}).catch(e=>{delete cache[f.id];throw e})));
   if(id!==navId) return;
   const ppl={}, recs={};
   const add=(p,role)=>{const k=p.id+'-'+role;if(!db.people[k])(ppl[k]||={id:p.id,name:p.name,role,n:0}).n++};
@@ -96,12 +105,12 @@ async function suggestions(){
   });
   const top=Object.values(ppl).sort((a,b)=>b.n-a.n).slice(0,10);
   shown={};
-  app.innerHTML=`<h2>Personnes à découvrir</h2><div class="row">${top.map(p=>`<button data-a="open" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">${esc(p.name)} (${ROLES[p.role]}, ${p.n} film${p.n>1?'s':''})</button>`).join('')}</div>
+  app.innerHTML=`<h2>Personnes à découvrir</h2><div class="row">${top.map(p=>`<button data-a="pick" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">${esc(p.name)} (${ROLES[p.role]}, ${p.n} film${p.n>1?'s':''})</button>`).join('')}</div>
   <h2>Films à découvrir</h2>${grid(Object.values(recs).sort((a,b)=>b.c-a.c||b.n-a.n).slice(0,18))}`;
 }
 
 function loadTrend(){
-  if(trend||!db.key) return;
+  if(trend||!apiKey()) return;
   trend=[];
   api('/trending/movie/week').then(r=>{trend=r.results.map(m=>({...slim(m),b:m.backdrop_path,o:m.overview}));if(view==='home')render()}).catch(()=>{});
 }
@@ -127,6 +136,37 @@ function panel(){
 const fail=e=>{$('#app').innerHTML=`<p>${esc(e.message==='Failed to fetch'?'Connexion à TMDB impossible. Vérifiez votre réseau.':e.message)}</p>`};
 function go(v){navId++;view=v;render();if(view==='sugg')suggestions().catch(fail)}
 
+const GENRES={28:'Action',12:'Aventure',16:'Animation',35:'Comédie',80:'Crime',99:'Documentaire',18:'Drame',10751:'Familial',14:'Fantastique',36:'Histoire',27:'Horreur',10402:'Musique',9648:'Mystère',10749:'Romance',878:'Science-fiction',53:'Thriller',10752:'Guerre',37:'Western'};
+const toWatch=()=>{const ids=new Set(Object.values(db.people).flatMap(p=>p.films));return Object.values(db.films).filter(f=>!f.s&&(f.w||ids.has(f.id)))};
+let found=null, openKey='';
+const modal=h=>{$('#modal').innerHTML=h?`<div class="box" role="dialog" aria-modal="true">${h}</div>`:'';$('#modal').hidden=!h};
+const cancel='<button data-a="close">Annuler</button>';
+
+async function pick(pid,name,role){
+  if(!ROLES[role]) role='Acting';
+  const id=++navId;
+  $('#sug').innerHTML='';found=null;
+  modal(`<div class="spin"></div><p>Recherche de ${esc(name)}…</p>${cancel}`);
+  try{
+    const [p,films]=await Promise.all([api('/person/'+pid),filmography(pid,role)]);
+    if(id!==navId||$('#modal').hidden) return;
+    found={id:pid,name,role,films};
+    modal(`${p.profile_path?`<img class="face" src="${img(p.profile_path,185)}" alt="">`:''}<h2>${esc(name)}</h2><p>✓ Trouvé : ${films.length} films</p>
+    <div class="row">${Object.entries(ROLES).map(([r,l])=>`<button data-a="pick" data-id="${pid}" data-role="${r}" data-name="${esc(name)}" class="${r===role?'on':''}">${l}</button>`).join('')}</div>
+    <div class="row">${films.length?'<button class="main" data-a="ok">Valider</button>':''}${cancel}</div>`);
+  }catch(e){if(id===navId) modal(`<p>${esc(e.message)}</p>${cancel}`)}
+}
+function confirmAdd(){
+  const {id,name,role,films}=found;
+  openKey=id+'-'+role;
+  db.people[openKey]={id,name,role,films:films.map(f=>remember(f).id)};
+  db.history=[{id,name,role},...(db.history||[]).filter(h=>h.id!==id)].slice(0,12);
+  save();
+  modal(`<div class="check">✓</div><h2>${films.length} films ajoutés</h2><p>${esc(name)} est dans votre accueil.</p>`);
+  $('#q').value='';
+  setTimeout(()=>{modal('');go('home')},1600);
+}
+
 async function openPerson(pid,name,role){
   if(!ROLES[role]) role='Acting';
   const id=++navId;
@@ -149,6 +189,9 @@ document.addEventListener('click',async e=>{
     if(a==='go') go(id);
     else if(a==='clear'){db.history=[];save();render()}
     else if(a==='open') await openPerson(+id,name,role);
+    else if(a==='pick') await pick(+id,name,role);
+    else if(a==='ok'){if(found) confirmAdd()}
+    else if(a==='close'){navId++;modal('')}
     else if(a==='seen'||a==='want'){
       const f=remember(shown[id]);delete f.why;delete f.c;
       if(a==='want') f.w=!f.w; else {f.s=!f.s;f.at=Date.now()}
@@ -164,28 +207,18 @@ document.addEventListener('click',async e=>{
       save();render();
     }
     else if(a==='random'){
-      const w=Object.values(db.films).filter(f=>f.w&&!f.s);
+      const w=toWatch();
       $('#pick').textContent='Ce soir : '+w[Math.floor(Math.random()*w.length)].t;
     }
-    else if(a==='key'){db.key=$('#key').value.trim();trend=null;save();go('home')}
-    else if(a==='export'){
-      const l=document.createElement('a');
-      l.href=URL.createObjectURL(new Blob([JSON.stringify({films:db.films,people:db.people,history:db.history})],{type:'application/json'}));
-      l.download='filmotheque.json';l.click();
-    }
+
   }catch(err){fail(err)}
 });
 
 document.addEventListener('change',async e=>{
   if(e.target.id==='all'){all=e.target.checked;openPerson(person.id,person.name,person.role).catch(fail)}
+  if(e.target.id==='pink'){db.pink=e.target.checked;save();document.documentElement.classList.toggle('pink',db.pink)}
   if(e.target.id==='sort'){sort=e.target.value;render()}
-  if(e.target.id==='import'){
-    try{
-      const d=JSON.parse(await e.target.files[0].text());
-      if(!d.films||!d.people) throw 0;
-      db.films=d.films;db.people=d.people;db.history=d.history||[];save();go('home');
-    }catch(x){alert("Ce fichier n'est pas un export Filmothèque.")}
-  }
+
 });
 
 let timer, query=0;
@@ -196,12 +229,12 @@ function search(){
   timer=setTimeout(async()=>{
     const q=$('#q').value.trim(), role=$('#role').value;
     if(q.length<2){$('#sug').innerHTML='';return}
-    if(!db.key){go('set');return}
+    
     try{
       const r=await api('/search/person',{query:q});
       if(id!==query) return;
       results=r.results.sort((a,b)=>(b.known_for_department===role)-(a.known_for_department===role)).slice(0,10);
-      $('#sug').innerHTML=results.map(p=>`<button data-a="open" data-id="${p.id}" data-role="${role||esc(p.known_for_department)}" data-name="${esc(p.name)}">${p.profile_path?`<img src="${img(p.profile_path,92)}" alt="">`:''}<span>${esc(p.name)}<br><small>${ROLES[p.known_for_department]||''}</small></span></button>`).join('')||'<button>Aucun résultat</button>';
+      $('#sug').innerHTML=results.map(p=>`<button data-a="pick" data-id="${p.id}" data-role="${role||esc(p.known_for_department)}" data-name="${esc(p.name)}">${p.profile_path?`<img src="${img(p.profile_path,92)}" alt="">`:''}<span>${esc(p.name)}<br><small>${ROLES[p.known_for_department]||''}</small></span></button>`).join('')||'<button>Aucun résultat</button>';
     }catch(err){fail(err)}
   },300);
 }
