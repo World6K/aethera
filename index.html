@@ -2,14 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AETHERA</title>
+<meta name="theme-color" content="#eef3fb">
+<meta name="apple-mobile-web-app-title" content="Aethera">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="shell"><nav id="nav"></nav><div class="center">
-<header><div class="bar"><h1>AETHERA</h1><label class="switch">Rose <input type="checkbox" id="pink" role="switch"></label><button id="logout" hidden>Se déconnecter</button></div>
+<header><div class="bar"><h1><img src="logo.png" alt="">Aethera</h1><label class="switch">Rose <input type="checkbox" id="pink" role="switch"></label><button id="logout" hidden>Se déconnecter</button></div>
 <div id="search">
 <select id="role" aria-label="Métier"><option value="">Tous</option><option value="Acting">Acteurs</option><option value="Directing">Réalisateurs</option><option value="Writing">Scénaristes</option></select>
 <input id="q" type="search" placeholder="Acteur, réalisateur, scénariste…" autocomplete="off">
@@ -18,15 +23,16 @@
 <p id="status" role="status"></p>
 <main id="app"></main></div><aside id="panel"></aside></div>
 <div id="modal" hidden></div>
-<footer><small>Données : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+<footer><small>Données : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small><br><small>Dev by Antoine M</small></footer>
 <div id="auth" hidden><form id="form">
-<h2>AETHERA, vos films vous suivent partout</h2>
+<img class="biglogo" src="logo-full.png" alt="Aethera"><p>Vos films vous suivent partout.</p>
 <label>E-mail<input id="mail" type="email" required autocomplete="email"></label>
 <label>Mot de passe (8 caractères minimum)<input id="pass" type="password" minlength="8" autocomplete="current-password"></label>
 <button class="main" value="in">Se connecter</button>
 <button value="up">Créer un compte</button>
 <button value="reset" formnovalidate>Mot de passe oublié</button>
 <p id="msg" role="alert"></p>
+<small>Dev by Antoine M</small>
 </form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
