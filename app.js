@@ -52,7 +52,7 @@ const sorter=()=>`<label>Trier par <select id="sort">${[['date','date'],['pop','
 function render(){
   shown={};
   document.documentElement.classList.toggle('pink',!!db.pink);$('#pink').checked=!!db.pink;
-  const tabs={home:['⌂','Accueil'],want:['★','À voir'],sugg:['✦','Suggestions'],stats:['▥','Stats']};
+  const tabs={home:['⌂','Accueil'],want:['★','À voir'],sugg:['✦','Suggestions'],stats:['▥','Stats'],profil:['●','Profil']};
   $('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-a="go" data-id="${k}" class="${view===k?'on':''}">${v[0]}<span>${v[1]}</span></button>`).join('');
   panel();
   const app=$('#app');
@@ -75,6 +75,12 @@ function render(){
     const w=toWatch();
     app.innerHTML='<h2>À voir ('+w.length+')</h2>'+(w.length?'<p>Les films non vus de vos filmographies et vos favoris ★.</p><div class="row"><button class="main" data-a="random">Choisir au hasard</button>'+sorter()+'</div><p id="pick"></p>'+grid(sorted(w)):'<p>Ajoutez un acteur ou un réalisateur, ou commencez par ces films du moment.</p>'+grid(trend||[]));
     loadTrend();
+  } else if(view==='profil'){
+    const m=window.userMail;
+    app.innerHTML=`<h2>Profil</h2><div class="tiles"><div><strong>${seen().length}</strong>films vus</div><div><strong>${Object.keys(db.people).length}</strong>filmographies</div></div>
+    <p>${m?'Connecté avec <b>'+esc(m)+'</b>':'Vous n’êtes pas connecté.'}</p>${window.authError?`<p role="alert">${esc(window.authError)}</p>`:''}
+    <p><label>Nom affiché <input id="nom" maxlength="30" value="${esc(db.nom||'')}"></label></p>
+    <div class="row">${m?'<button data-a="retry">Resynchroniser</button><button class="main" data-a="logout">Se déconnecter</button>':'<button class="main" data-a="login">Se connecter ou créer un compte</button>'}</div>`;
   } else if(view==='stats'){
     const s=seen(), min=s.reduce((a,f)=>a+(f.r||0),0), dec={}, gen={};
     s.forEach(f=>{if(f.d){const d='Années '+f.d.slice(0,3)+'0';dec[d]=(dec[d]||0)+1}(f.g||[]).forEach(g=>{const n=GENRES[g]||'Autre';gen[n]=(gen[n]||0)+1})});
@@ -123,7 +129,7 @@ function hero(){
   <h2>Tendances de la semaine</h2><div class="rail">${trend.slice(1,13).map(card).join('')}</div>`;
 }
 function panel(){
-  const s=seen(), name=(window.userMail||'Invité').split('@')[0];
+  const s=seen(), name=db.nom||(window.userMail||'Invité').split('@')[0];
   const done=Object.values(db.people).some(p=>p.films.length&&p.films.every(i=>db.films[i]?.s));
   const badges=[['🎬','Premier film',s.length>=1],['🍿','10 films',s.length>=10],['🏆','50 films',s.length>=50],['💎','Filmographie complète',done]];
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return [d.toLocaleDateString('fr-FR',{weekday:'narrow'}),s.filter(f=>new Date(f.at).toDateString()===d.toDateString()).reduce((a,f)=>a+(f.r||0),0)]});
@@ -188,6 +194,9 @@ document.addEventListener('click',async e=>{
   try{
     if(a==='go') go(id);
     else if(a==='clear'){db.history=[];save();render()}
+    else if(a==='logout') $('#logout').click();
+    else if(a==='retry') window.retry?.();
+    else if(a==='login'){if(window.retry) $('#auth').hidden=false; else alert(window.authError||'Connexion en cours, réessayez.')}
     else if(a==='open') await openPerson(+id,name,role);
     else if(a==='pick') await pick(+id,name,role);
     else if(a==='ok'){if(found) confirmAdd()}
@@ -217,6 +226,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   if(e.target.id==='all'){all=e.target.checked;openPerson(person.id,person.name,person.role).catch(fail)}
   if(e.target.id==='pink'){db.pink=e.target.checked;save();document.documentElement.classList.toggle('pink',db.pink)}
+  if(e.target.id==='nom'){db.nom=e.target.value.trim();save();panel()}
   if(e.target.id==='sort'){sort=e.target.value;render()}
 
 });
