@@ -1,8 +1,10 @@
 const status_=t=>$('#status').textContent=t;
-if(!SUPABASE_URL||!SUPABASE_KEY){
-  status_('Comptes non configurés : vos données restent dans ce navigateur. Remplissez config.js.');
-}else{
-  const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const fault=t=>{window.authError=t;status_(t);render()};
+try{
+  if(typeof SUPABASE_URL==='undefined'||typeof SUPABASE_KEY==='undefined') throw new Error('config.js est absent ou contient une faute de syntaxe.');
+  if(!SUPABASE_URL||!SUPABASE_KEY) throw new Error('les valeurs Supabase de config.js sont vides.');
+  if(!window.supabase) throw new Error('le module de connexion n’a pas pu être chargé (réseau ou bloqueur).');
+  const sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/(rest\/v1)?\/?$/,''),SUPABASE_KEY);
   const here=location.origin+location.pathname;
   let user=null, ready=false, wait;
   const store=()=>localStorage.setItem(KEY,JSON.stringify(db));
@@ -10,20 +12,20 @@ if(!SUPABASE_URL||!SUPABASE_KEY){
     if(!ready) return;
     const {uid,dirty,...data}=db, sent=JSON.stringify(data);
     const {error}=await sb.from('library').upsert({user_id:user.id,data,updated_at:new Date().toISOString()});
-    if(error) return status_('Synchronisation impossible, les changements restent sur cet appareil.');
+    if(error) return fault('Synchronisation impossible : '+error.message);
     const {uid:u,dirty:d,...now}=db;
     if(JSON.stringify(now)===sent){db.dirty=false;store();status_('')}
   }
+  window.retry=()=>user&&load(user);
   window.onSave=()=>{
     if(!ready) return;
     db.dirty=true;store();clearTimeout(wait);wait=setTimeout(push,800);
   };
   async function load(u){
-    user=u;ready=false;window.userMail=u.email;
+    user=u;ready=false;window.userMail=u.email;window.authError='';$('#auth').hidden=true;$('#logout').hidden=false;render();
     if(db.uid&&db.uid!==u.id) db={key:'',films:{},people:{}};
     const {data,error}=await sb.from('library').select('data').maybeSingle();
-    $('#auth').hidden=true;$('#logout').hidden=false;
-    if(error) return status_('Lecture du compte impossible. Rechargez la page avant de modifier vos films.');
+    if(error) return fault('Connecté, mais lecture des films impossible : '+error.message);
     const r=data?.data;
     if(r&&!db.uid) db={...r,key:r.key||db.key,films:{...db.films,...r.films},people:{...db.people,...r.people}};
     else if(r&&!db.dirty) db=r;
@@ -54,4 +56,4 @@ if(!SUPABASE_URL||!SUPABASE_KEY){
     if(db.dirty&&!confirm('Des changements ne sont pas synchronisés et seront perdus. Se déconnecter ?')) return;
     ready=false;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload();
   });
-}
+}catch(e){fault('Connexion indisponible : '+e.message)}
