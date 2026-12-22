@@ -1,0 +1,57 @@
+const status_=t=>$('#status').textContent=t;
+if(!SUPABASE_URL||!SUPABASE_KEY){
+  status_('Comptes non configurés : vos données restent dans ce navigateur. Remplissez config.js.');
+}else{
+  const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const here=location.origin+location.pathname;
+  let user=null, ready=false, wait;
+  const store=()=>localStorage.setItem(KEY,JSON.stringify(db));
+  async function push(){
+    if(!ready) return;
+    const {uid,dirty,...data}=db, sent=JSON.stringify(data);
+    const {error}=await sb.from('library').upsert({user_id:user.id,data,updated_at:new Date().toISOString()});
+    if(error) return status_('Synchronisation impossible, les changements restent sur cet appareil.');
+    const {uid:u,dirty:d,...now}=db;
+    if(JSON.stringify(now)===sent){db.dirty=false;store();status_('')}
+  }
+  window.onSave=()=>{
+    if(!ready) return;
+    db.dirty=true;store();clearTimeout(wait);wait=setTimeout(push,800);
+  };
+  async function load(u){
+    user=u;ready=false;window.userMail=u.email;
+    if(db.uid&&db.uid!==u.id) db={key:'',films:{},people:{}};
+    const {data,error}=await sb.from('library').select('data').maybeSingle();
+    $('#auth').hidden=true;$('#logout').hidden=false;
+    if(error) return status_('Lecture du compte impossible. Rechargez la page avant de modifier vos films.');
+    const r=data?.data;
+    if(r&&!db.uid) db={...r,key:r.key||db.key,films:{...db.films,...r.films},people:{...db.people,...r.people}};
+    else if(r&&!db.dirty) db=r;
+    db.uid=u.id;ready=true;store();go('home');push();
+  }
+  sb.auth.onAuthStateChange((event,session)=>setTimeout(async()=>{
+    if(event==='PASSWORD_RECOVERY'){
+      const p=prompt('Nouveau mot de passe (8 caractères minimum)');
+      if(p){const {error}=await sb.auth.updateUser({password:p});alert(error?error.message:'Mot de passe modifié.')}
+    }
+    if(session&&user?.id!==session.user.id) load(session.user);
+    else if(!session){user=null;ready=false;$('#auth').hidden=false}
+  }));
+  $('#form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const action=e.submitter?.value||'in', email=$('#mail').value, password=$('#pass').value;
+    const msg=t=>$('#msg').textContent=t;
+    if(action!=='reset'&&password.length<8) return msg('Saisissez un mot de passe d’au moins 8 caractères.');
+    msg('Un instant…');
+    const {data,error}=action==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:here}})
+      :action==='reset'?await sb.auth.resetPasswordForEmail(email,{redirectTo:here})
+      :await sb.auth.signInWithPassword({email,password});
+    const fr={'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirmez d’abord votre adresse avec le lien reçu par e-mail.','User already registered':'Un compte existe déjà avec cet e-mail.'};
+    msg(error?fr[error.message]||error.message:action==='reset'||(action==='up'&&!data.session)?'Consultez votre boîte e-mail.':'');
+  });
+  $('#logout').addEventListener('click',async()=>{
+    clearTimeout(wait);await push();
+    if(db.dirty&&!confirm('Des changements ne sont pas synchronisés et seront perdus. Se déconnecter ?')) return;
+    ready=false;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload();
+  });
+}
