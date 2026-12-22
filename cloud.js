@@ -1,10 +1,22 @@
 const status_=t=>$('#status').textContent=t;
 const fault=t=>{window.authError=t;status_(t);render()};
-try{
-  if(typeof SUPABASE_URL==='undefined'||typeof SUPABASE_KEY==='undefined') throw new Error('config.js est absent ou contient une faute de syntaxe.');
-  if(!SUPABASE_URL||!SUPABASE_KEY) throw new Error('les valeurs Supabase de config.js sont vides.');
+async function readConfig(){
+  if(typeof SUPABASE_URL==='string'&&typeof SUPABASE_KEY==='string'&&SUPABASE_URL&&SUPABASE_KEY) return [SUPABASE_URL,SUPABASE_KEY];
+  // config.js illisible pour le navigateur : on y repère directement l'adresse et la clé publique
+  const r=await fetch('config.js',{cache:'no-store'});
+  if(!r.ok) throw new Error('le fichier config.js est introuvable à côté de index.html.');
+  const text=await r.text();
+  const url=text.match(/https:\/\/[a-z0-9-]+\.supabase\.co/i)?.[0];
+  const key=text.match(/sb_publishable_[\w-]+|eyJ[\w-]+\.[\w-]+\.[\w-]+/)?.[0];
+  if(!url) throw new Error('config.js ne contient pas l’adresse https://….supabase.co du projet.');
+  if(!key) throw new Error('config.js ne contient pas de clé publishable ou anon.');
+  if(key.startsWith('eyJ')&&atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')).includes('service_role')) throw new Error('config.js contient la clé secrète service_role : remplacez-la immédiatement.');
+  return [url,key];
+}
+(async()=>{try{
+  const [cfgUrl,cfgKey]=await readConfig();
   if(!window.supabase) throw new Error('le module de connexion n’a pas pu être chargé (réseau ou bloqueur).');
-  const sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/(rest\/v1)?\/?$/,''),SUPABASE_KEY);
+  const sb=supabase.createClient(cfgUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),cfgKey);
   const here=location.origin+location.pathname;
   let user=null, ready=false, wait;
   const store=()=>localStorage.setItem(KEY,JSON.stringify(db));
@@ -56,4 +68,4 @@ try{
     if(db.dirty&&!confirm('Des changements ne sont pas synchronisés et seront perdus. Se déconnecter ?')) return;
     ready=false;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload();
   });
-}catch(e){fault('Connexion indisponible : '+e.message)}
+}catch(e){fault('Connexion indisponible : '+e.message)}})();
