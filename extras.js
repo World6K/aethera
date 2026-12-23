@@ -24,8 +24,8 @@ async function friends(){
   if(!box.isConnected) return;
   if(error){box.textContent='Amis indisponibles : exécutez amis.sql dans Supabase.';return}
   const me=data.find(p=>p.user_id===window.uid);
-  box.innerHTML=`<p>Mon code à partager : <b>${esc(me?.code||'en préparation')}</b></p><div class="row"><input id="code" placeholder="Code d’un ami" maxlength="8"><button data-x="addfriend">Ajouter</button></div>`+
-  data.filter(p=>p!==me).map(p=>`<details open><summary><b>${esc(p.name)}</b></summary><div class="grid three">${(p.recent||[]).map(f=>`<div>${f.p?`<img src="${img(f.p,185)}" alt="">`:''}<small>${esc(f.t)}${f.my?' · '+Number(f.my)+'/100':''}</small></div>`).join('')||'<p>Aucun film vu.</p>'}</div><button data-x="unfriend" data-id="${esc(p.user_id)}">Retirer</button></details>`).join('');
+  box.innerHTML=`<p>Mon code à partager : <b>${esc(me?.code||'en préparation')}</b></p><div class="row"><input id="code" placeholder="Code d’un ami" maxlength="8"><button data-x="addfriend">Ajouter</button><button data-x="revoke">Retirer mes abonnés</button></div>`+
+  data.filter(p=>p!==me).map(p=>`<details open><summary><b>${esc(p.name)}</b></summary><div class="grid three">${(Array.isArray(p.recent)?p.recent:[]).filter(f=>f&&typeof f==='object').slice(0,3).map(f=>`<div>${f.p?`<img src="${img(f.p,185)}" alt="">`:''}<small>${esc(f.t)}${f.my?' · '+Number(f.my)+'/100':''}</small></div>`).join('')||'<p>Aucun film vu.</p>'}</div><button data-x="unfriend" data-id="${esc(p.user_id)}">Retirer</button></details>`).join('');
 }
 const SLIDES=[['🔎','Cherchez','Tapez un nom, choisissez-le, puis touchez Valider.'],['🎭','Acteur, réalisateur ou scénariste','Sur la confirmation, choisissez le métier : la liste des films change selon votre choix.'],['🔖','Ma liste','Touchez « À voir » sur une affiche. Les films non vus de vos filmographies y sont aussi.'],['🎲','Choisir au hasard','Dans Ma liste, laissez le destin choisir votre film du soir.'],['💺','Notez sur 100','Cochez « Vu », notez, puis visitez Ma salle depuis le Profil.'],['👥','Amis','Partagez votre code depuis le Profil. Vos amis voient vos 3 derniers films vus.']];
 let slide=0, auto;
@@ -51,6 +51,7 @@ document.addEventListener('click',async e=>{
     const {data,error}=await window.sb.rpc('add_friend',{c:$('#code').value});
     if(error||!data) alert('Code introuvable ou ami déjà ajouté.'); else render();
   }
+  if(x==='revoke'&&confirm('Plus personne ne verra vos films vus. Continuer ?')){const {error}=await window.sb.from('follows').delete().eq('friend',window.uid);alert(error?'Impossible pour le moment.':'Abonnés retirés.')}
   if(x==='unfriend'){await window.sb.from('follows').delete().eq('follower',window.uid).eq('friend',id);render()}
 });
 document.addEventListener('input',e=>{

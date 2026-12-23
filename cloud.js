@@ -15,11 +15,13 @@ async function readConfig(){
 }
 (async()=>{try{
   const [cfgUrl,cfgKey]=await readConfig();
+  const role=cfgKey.startsWith('eyJ')?JSON.parse(atob(cfgKey.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role:'';
+  if(cfgKey.startsWith('sb_secret_')||role==='service_role') throw new Error('config.js contient une clé secrète : remplacez-la immédiatement.');
   if(!window.supabase) throw new Error('le module de connexion n’a pas pu être chargé (réseau ou bloqueur).');
   const sb=supabase.createClient(cfgUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),cfgKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   window.sb=sb;
   const here=location.origin+location.pathname;
-  let user=null, ready=false, wait;
+  let user=null, ready=false, loading=false, wait;
   const store=()=>localStorage.setItem(KEY,JSON.stringify(db));
   async function push(){
     if(!ready) return;
@@ -32,14 +34,16 @@ async function readConfig(){
     if(JSON.stringify(now)===sent){db.dirty=false;store();status_('')}
   }
   window.retry=()=>user&&load(user);
+  addEventListener('online',()=>window.retry());
   window.onSave=()=>{
-    if(!ready) return;
-    db.dirty=true;store();clearTimeout(wait);wait=setTimeout(push,800);
+    if(loading||!db.uid) return;
+    db.dirty=true;store();if(!ready) return;clearTimeout(wait);wait=setTimeout(push,800);
   };
   async function load(u){
-    user=u;ready=false;window.userMail=u.email;window.authError='';$('#auth').hidden=true;render();
+    user=u;ready=false;loading=true;window.userMail=u.email;window.authError='';$('#auth').hidden=true;render();
     if(db.uid&&db.uid!==u.id) db={key:'',films:{},people:{}};
     const {data,error}=await sb.from('library').select('data').maybeSingle();
+    loading=false;
     if(error) return fault('Connecté, mais lecture des films impossible : '+error.message);
     const r=data?.data;
     if(r&&!db.uid) db={...r,key:r.key||db.key,films:{...db.films,...r.films},people:{...db.people,...r.people}};

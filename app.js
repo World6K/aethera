@@ -135,7 +135,7 @@ function panel(){
   const badges=[['🎬','Premier film',s.length>=1],['🍿','10 films',s.length>=10],['🏆','50 films',s.length>=50],['💎','Filmographie complète',done]];
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+i);return [['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i],s.filter(f=>new Date(f.at).toDateString()===d.toDateString()).reduce((x,f)=>x+(f.r||0),0)]});
   const max=Math.max(1,...days.map(d=>d[1]));
-  $('#panel').innerHTML=`<div class="avatar">${esc(name[0].toUpperCase())}</div><h3>${esc(name)}</h3><p>${s.length} films découverts</p>
+  $('#panel').innerHTML=`<div class="avatar">${esc(name[0].toUpperCase())}</div><h3>${esc(name)}</h3><p>${s.length} film${s.length>1?"s découverts":" découvert"}</p>
   <h3>Badges</h3><div class="badges">${badges.map(b=>`<div class="${b[2]?'got':''}"><i>${b[0]}</i>${b[1]}</div>`).join('')}</div>
   <h3>Films cochés cette semaine</h3><div class="chart">${days.map(d=>`<div title="${d[1]} minutes"><b style="height:${d[1]/max*80}px"></b>${d[0]}</div>`).join('')}</div>`;
 }
@@ -248,7 +248,7 @@ document.addEventListener('click',async e=>{
       if(a==='want'&&f.w) flyToList(from,f);
       if(view==='sugg'){const s=a==='seen'?f.s:f.w;b.textContent=a==='seen'?(s?'✓ Vu':'Marquer vu'):(s?'★ À voir':'☆ À voir');if(a==='seen'){b.classList.toggle('v',s);b.parentElement.classList.toggle('seen',s)}}
       else render();
-      if(a==='seen'&&f.s&&!f.r){const m=await api('/movie/'+id);f.r=m.runtime;save();if(view==='stats')render()}
+      if(a==='seen'&&f.s&&!f.r){const m=await api('/movie/'+id);f.r=m.runtime;save();panel();if(view==='stats')render()}
     }
     else if(a==='follow'){
       const k=person.id+'-'+person.role;

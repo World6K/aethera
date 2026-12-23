@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org https://*.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AETHERA</title>
 <meta name="theme-color" content="#08080b">
@@ -10,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="shell"><nav id="nav"></nav><div class="center">
@@ -35,10 +37,11 @@
 <p id="msg" role="alert"></p>
 <small>Dev by Antoine M</small>
 </form></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="extras.js?v=9"></script>
-<script src="cloud.js?v=9"></script>
+<script src="supabase.js"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="extras.js?v=11"></script>
+<script src="fx.js?v=11"></script>
+<script src="cloud.js?v=11"></script>
 </body>
 </html>
