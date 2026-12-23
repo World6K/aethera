@@ -82,3 +82,28 @@ body:is([data-view=stats],[data-view=profil],[data-view=salle]) :is(#search,.pil
 .story .emoji{font-size:6rem;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 .grid .film{animation:rise .4s backwards}
 @keyframes fill{from{width:0}}@keyframes rise{from{opacity:0;translate:0 14px}}
+.grid .film{animation:none}.enter .grid .film{animation:rise .4s backwards}.enter #app{animation:rise .35s}
+.film{transition:transform .15s}
+#stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.ripple{position:fixed;z-index:21;width:20px;height:20px;margin:-10px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;animation:wave .6s ease-out forwards}
+.stamp{position:fixed;z-index:21;translate:-50%;padding:4px 14px;border:4px solid #ffc53d;border-radius:10px;color:#ffc53d;font-size:2rem;font-weight:800;pointer-events:none;animation:stamp 1s forwards}
+.unlock{position:fixed;z-index:20;left:50%;translate:-50%;top:20%;width:min(300px,85%);display:grid;justify-items:center;gap:4px;padding:20px;border-radius:24px;background:var(--card);border:2px solid #ffc53d;box-shadow:0 0 50px #ffc53d66;text-align:center;pointer-events:none;animation:pop .6s cubic-bezier(.2,1.8,.4,1)}
+.unlock i{font-size:3.5rem;font-style:normal;animation:swing 1s 2}
+.goal{width:230px;margin:18px auto 0;border-color:var(--acc);box-shadow:0 14px 40px var(--tint);text-align:center}
+.film .poster{display:grid;justify-items:center;align-content:center;gap:10px;padding:18px 12px;background:radial-gradient(circle at 50% 30%,var(--tint),transparent 70%)}
+.film .ring{flex:none;padding:0;width:120px;height:120px;font-size:1.6rem}
+.goal h3{margin:0}
+.steps{display:flex;align-items:center;justify-content:space-between}.steps em{font-style:normal;font-size:13px}.film .steps button{width:44px}
+.goal.done{border-color:#ffc53d;box-shadow:0 0 30px #ffc53d66}
+.level{text-align:center}
+.on svg{animation:pop .4s cubic-bezier(.2,2,.4,1)}
+h1 img{animation:float 4s ease-in-out infinite}
+.main{background-image:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);background-size:250% 100%;animation:shine 3.5s infinite}
+.film.seen{box-shadow:0 0 16px #ffc53d55}
+@keyframes wave{to{scale:5;opacity:0}}
+@keyframes stamp{0%{scale:3;opacity:0}25%{scale:1;opacity:1;rotate:-12deg}75%{opacity:1;rotate:-12deg}to{opacity:0}}
+@keyframes swing{25%{rotate:-15deg}75%{rotate:15deg}}
+@keyframes float{50%{translate:0 -4px}}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+html,body{overscroll-behavior-y:none}
+.ring{width:120px;height:120px;border-radius:50%;display:grid!important;place-items:center;background:radial-gradient(var(--card) 58%,transparent 60%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0)}

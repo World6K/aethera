@@ -7,7 +7,7 @@ render=()=>{
   const n=seen().length;
   if(view==='home'){
     const g=db.goal||3,w=weekCount();
-    $('#app').insertAdjacentHTML('afterbegin',`<section class="goal ${w>=g?'done':''}"><div class="ring" style="--p:${Math.min(100,w/g*100)}"><b>${w}/${g}</b></div><div><h3>${w>=g?'Défi réussi !':'Défi de la semaine'}</h3><small>Films cochés depuis lundi</small><div class="row"><button data-fx="less" aria-label="Baisser l’objectif">−</button><button data-fx="more" aria-label="Monter l’objectif">+</button></div></div></section>`);
+    $('#app').insertAdjacentHTML('afterbegin',`<article class="film goal ${w>=g?'done':''}"><div class="poster"><small>Défi de la semaine</small><div class="ring" style="--p:${Math.min(100,w/g*100)}"><b>${w}/${g}</b></div><h3>${w>=g?'Défi réussi !':`Encore ${g-w} film${g-w>1?'s':''}`}</h3><small>Films cochés depuis lundi</small></div><span class="steps"><button data-fx="less" aria-label="Baisser l’objectif">−</button><em>Objectif : ${g}</em><button data-fx="more" aria-label="Monter l’objectif">+</button></span></article>`);
   }
   if(view==='profil'){
     const i=LEVELS.findLastIndex(l=>n>=l[0]),next=LEVELS[i+1];
@@ -68,7 +68,7 @@ document.addEventListener('pointermove',e=>{
 });
 // poussière d'étoiles
 if(!calm()){
-  const c=document.createElement('canvas'),g=c.getContext('2d');c.id='stars';document.body.prepend(c);
+  const c=document.createElement('canvas'),g=c.getContext('2d');c.id='stars';c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none';document.body.prepend(c);
   const size=()=>{c.width=innerWidth;c.height=innerHeight};size();addEventListener('resize',size);
   const dots=[...Array(60)].map(()=>[Math.random(),Math.random(),Math.random()*1.8+.4]);
   (function draw(t){
