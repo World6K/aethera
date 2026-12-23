@@ -16,12 +16,15 @@ async function readConfig(){
 (async()=>{try{
   const [cfgUrl,cfgKey]=await readConfig();
   if(!window.supabase) throw new Error('le module de connexion n’a pas pu être chargé (réseau ou bloqueur).');
-  const sb=supabase.createClient(cfgUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),cfgKey);
+  const sb=supabase.createClient(cfgUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),cfgKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  window.sb=sb;
   const here=location.origin+location.pathname;
   let user=null, ready=false, wait;
   const store=()=>localStorage.setItem(KEY,JSON.stringify(db));
   async function push(){
     if(!ready) return;
+    const recent=Object.values(db.films).filter(f=>f.s).sort((a,b)=>b.at-a.at).slice(0,3).map(f=>({t:f.t,p:f.p,my:f.my}));
+    sb.from('profiles').upsert({user_id:user.id,name:db.nom||'Cinéphile',recent}).then(()=>{});
     const {uid,dirty,...data}=db, sent=JSON.stringify(data);
     const {error}=await sb.from('library').upsert({user_id:user.id,data,updated_at:new Date().toISOString()});
     if(error) return fault('Synchronisation impossible : '+error.message);
@@ -41,7 +44,7 @@ async function readConfig(){
     const r=data?.data;
     if(r&&!db.uid) db={...r,key:r.key||db.key,films:{...db.films,...r.films},people:{...db.people,...r.people}};
     else if(r&&!db.dirty) db=r;
-    db.uid=u.id;ready=true;store();go('home');push();
+    db.uid=u.id;ready=true;window.uid=u.id;store();go('home');await push();if(!db.tour) story();
   }
   sb.auth.onAuthStateChange((event,session)=>setTimeout(async()=>{
     if(event==='PASSWORD_RECOVERY'){

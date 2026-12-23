@@ -133,11 +133,11 @@ function panel(){
   const s=seen(), name=db.nom||(window.userMail||'Invité').split('@')[0];
   const done=Object.values(db.people).some(p=>p.films.length&&p.films.every(i=>db.films[i]?.s));
   const badges=[['🎬','Premier film',s.length>=1],['🍿','10 films',s.length>=10],['🏆','50 films',s.length>=50],['💎','Filmographie complète',done]];
-  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return [d.toLocaleDateString('fr-FR',{weekday:'narrow'}),s.filter(f=>new Date(f.at).toDateString()===d.toDateString()).reduce((a,f)=>a+(f.r||0),0)]});
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+i);return [['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i],s.filter(f=>new Date(f.at).toDateString()===d.toDateString()).reduce((x,f)=>x+(f.r||0),0)]});
   const max=Math.max(1,...days.map(d=>d[1]));
   $('#panel').innerHTML=`<div class="avatar">${esc(name[0].toUpperCase())}</div><h3>${esc(name)}</h3><p>${s.length} films découverts</p>
   <h3>Badges</h3><div class="badges">${badges.map(b=>`<div class="${b[2]?'got':''}"><i>${b[0]}</i>${b[1]}</div>`).join('')}</div>
-  <h3>Films cochés, 7 derniers jours</h3><div class="chart">${days.map(d=>`<div title="${d[1]} minutes"><b style="height:${d[1]/max*80}px"></b>${d[0]}</div>`).join('')}</div>`;
+  <h3>Films cochés cette semaine</h3><div class="chart">${days.map(d=>`<div title="${d[1]} minutes"><b style="height:${d[1]/max*80}px"></b>${d[0]}</div>`).join('')}</div>`;
 }
 
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -159,7 +159,7 @@ function flyToList(from,f){
   const r=to.getBoundingClientRect(), p=add('fly',f.p?`<img src="${img(f.p,185)}" alt="">`:'★');
   p.style.cssText=`left:${x-35}px;top:${y-100}px`;
   const dx=r.left+r.width/2-x, dy=r.top-y+100;
-  p.animate([{transform:'scale(.6)'},{transform:`translate(${dx/2}px,${dy/2-120}px) scale(1.2) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.1) rotate(20deg)`}],{duration:900,easing:'ease-in-out'}).onfinish=()=>{p.remove();to.animate([{scale:1},{scale:1.5},{scale:1}],400)};
+  p.animate([{transform:'scale(.6)'},{transform:`translate(${dx/2}px,${dy/2-120}px) scale(1.2) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.1) rotate(20deg)`}],{duration:900,easing:'ease-in-out'}).onfinish=()=>{p.remove();$('#nav [data-id="want"]')?.animate([{scale:1},{scale:1.5},{scale:1}],400)};
 }
 function roulette(){
   const list=toWatch();
@@ -258,8 +258,8 @@ document.addEventListener('click',async e=>{
     }
     else if(a==='random') roulette();
     else if(a==='fxclose') $('#fx')?.remove();
-    else if(a==='fxseen'){const f=db.films[id];f.s=true;f.at=Date.now();save();$('#fx')?.remove();render()}
-    else if(a==='search'){scrollTo({top:0,behavior:'smooth'});$('#q').focus()}
+    else if(a==='fxseen'){const f=db.films[id];f.s=true;f.at=Date.now();save();$('#fx')?.remove();render();const m=await api('/movie/'+id);f.r=m.runtime;save()}
+    else if(a==='search'){if(['stats','profil','salle'].includes(view)) go('home');scrollTo({top:0,behavior:'smooth'});$('#q').focus()}
     else if(a==='role'){$('#role').value=id;$('#q').focus();search()}
 
   }catch(err){fail(err)}
