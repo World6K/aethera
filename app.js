@@ -69,7 +69,7 @@ function render(){
     app.innerHTML=hero()+((db.history||[]).length?`<h2>Recherches récentes</h2><div class="row">${db.history.map(h=>`<button data-a="open" data-id="${h.id}" data-role="${h.role}" data-name="${esc(h.name)}">${esc(h.name)}</button>`).join('')}<button data-a="clear">Effacer l’historique</button></div>`:'')+`<h2>Mes filmographies</h2>`+(ps.length?`<div class="row">${sorter()}</div><br>`+ps.map(([k,p])=>{
       const films=p.films.map(i=>db.films[i]).filter(Boolean), n=films.filter(f=>f.s).length;
       return `<details data-k="${k}" ${open.includes(k)?'open':''}><summary><b>${esc(p.name)}</b> (${ROLES[p.role]}) : ${n} sur ${films.length} vus<progress max="${films.length||1}" value="${n}"></progress></summary>
-      <button data-a="open" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">Actualiser la fiche</button>${grid(sorted(films))}</details>`}).join(''):'<p>Tapez le nom d’un acteur ou d’un réalisateur en haut, puis validez : tous ses films arrivent ici.</p>');
+      <button data-a="open" data-id="${p.id}" data-role="${p.role}" data-name="${esc(p.name)}">Actualiser la fiche</button> <button class="del" data-a="remove" data-id="${k}">🗑 Supprimer cette liste</button>${grid(sorted(films))}</details>`}).join(''):'<p>Tapez le nom d’un acteur ou d’un réalisateur en haut, puis validez : tous ses films arrivent ici.</p>');
     app.querySelectorAll('.carousel,.rail').forEach((e,i)=>e.scrollLeft=pos[i]||0);
   } else if(view==='person'){
     const k=person.id+'-'+person.role, n=person.films.filter(f=>db.films[f.id]?.s).length;
@@ -237,6 +237,10 @@ document.addEventListener('click',async e=>{
     else if(a==='clear'){db.history=[];save();render()}
     else if(a==='retry') window.retry?.();
     else if(a==='login'){if(window.retry) $('#auth').hidden=false; else alert(window.authError||'Connexion en cours, réessayez.')}
+    else if(a==='remove'){
+      const p=db.people[id];
+      if(p&&confirm('Supprimer la liste de '+p.name+' ? Vos films cochés et vos notes sont conservés.')){delete db.people[id];save();render()}
+    }
     else if(a==='open') await openPerson(+id,name,role);
     else if(a==='pick') await pick(+id,name,role);
     else if(a==='ok'){if(found) confirmAdd()}

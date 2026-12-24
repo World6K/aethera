@@ -126,3 +126,4 @@ body[data-view=profil] #app{max-width:560px;margin:auto}
 @keyframes fade{to{opacity:0}}
 @keyframes beam{50%{box-shadow:0 -14px 46px var(--acc)}}
 .block .badges,.block .chart{text-align:center}
+.del{color:#ff7a7a;border-color:#ff7a7a66}
