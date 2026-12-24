@@ -1,24 +1,42 @@
-// Niveau, défi de la semaine
+// Niveaux, profil, mise en avant
 const LEVELS=[[0,'Figurant'],[10,'Second rôle'],[25,'Tête d’affiche'],[50,'Vedette'],[100,'Légende']];
-const weekCount=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return seen().filter(f=>f.at>=d.getTime()).length};
+const TITLES={'Tendances':'🔥','Mes filmographies':'🎬','Recherches':'🕘','À voir':'🔖','Statistiques':'📊','Genres':'🎭','Décennies':'📅','Personnes':'🌟','Films à':'🍿','Pour commencer':'✨','Les mieux':'🏅','Ma salle':'💺'};
+function profile(){
+  const n=seen().length, m=window.userMail, friendsBox=$('#friends');
+  const i=LEVELS.findLastIndex(l=>n>=l[0]), next=LEVELS[i+1], name=db.nom||(m||'Invité').split('@')[0];
+  const card_=(icon,title,body)=>`<section class="block"><h3><span class="ico">${icon}</span>${title}</h3>${body}</section>`;
+  $('#app').innerHTML=`<section class="block me"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2><small>${esc(m||'Non connecté')}</small>
+    <p class="rank">${LEVELS[i][1]}</p><progress max="${next?next[0]-LEVELS[i][0]:1}" value="${next?n-LEVELS[i][0]:1}"></progress><small>${next?`Encore ${next[0]-n} avant ${next[1]}`:'Niveau maximum'}</small>
+    <div class="tiles"><div><strong>${n}</strong>films vus</div><div><strong>${Object.keys(db.people).length}</strong>filmographies</div></div></section>
+    <button class="door" data-x="salle"><span>💺</span><b>Entrer dans ma salle</b><small>Voir mes sièges occupés</small></button>
+    ${card_('🏆','Badges',$('#panel .badges').outerHTML)}
+    ${card_('📈','Cette semaine',$('#panel .chart').outerHTML)}
+    ${card_('👥','Amis','<div id="slot"></div>')}
+    ${card_('⚙️','Mon compte',`${window.authError?`<p role="alert">${esc(window.authError)}</p>`:''}<label>Nom affiché <input id="nom" maxlength="30" value="${esc(db.nom||'')}"></label><div class="row">${m?'<button data-a="retry">🔄 Resynchroniser</button>':'<button class="main" data-a="login">Se connecter</button>'}</div>`)}
+    ${card_('ℹ️','Aide et nouveautés','<div class="row"><button data-x="about">Mode d’emploi</button><a class="btn" href="patch-notes.pdf?v=13" target="_blank" rel="noopener">Patch note (PDF)</a></div>')}`;
+  if(friendsBox) $('#slot').replaceWith(friendsBox);
+}
 const fxRender=render;
 render=()=>{
   fxRender();
-  const n=seen().length;
-  if(view==='home'){
-    const g=db.goal||3,w=weekCount();
-    $('#app').insertAdjacentHTML('afterbegin',`<article class="film goal ${w>=g?'done':''}"><div class="poster"><small>Défi de la semaine</small><div class="ring" style="--p:${Math.min(100,w/g*100)}"><b>${w}/${g}</b></div><h3>${w>=g?'Défi réussi !':`Encore ${g-w} film${g-w>1?'s':''}`}</h3><small>Films cochés depuis lundi</small></div><span class="steps"><button data-fx="less" aria-label="Baisser l’objectif">−</button><em>Objectif : ${g}</em><button data-fx="more" aria-label="Monter l’objectif">+</button></span></article>`);
+  if(view==='profil') profile();
+  if(view==='want'){
+    const b=$('#app [data-a=random]');
+    if(b){b.className='mega';b.innerHTML='<span>🎲</span>Choisir au hasard';$('#app').prepend(b)}
   }
-  if(view==='profil'){
-    const i=LEVELS.findLastIndex(l=>n>=l[0]),next=LEVELS[i+1];
-    $('#app').insertAdjacentHTML('afterbegin',`<div class="level"><h2>${LEVELS[i][1]}</h2><progress max="${next?next[0]-LEVELS[i][0]:1}" value="${next?n-LEVELS[i][0]:1}"></progress><small>${next?`Encore ${next[0]-n} film(s) pour devenir ${next[1]}`:'Niveau maximum'}</small></div>`);
-  }
-  if(view==='profil') $('#app').insertAdjacentHTML('beforeend','<h2>Nouveautés</h2><p><a href="patch-notes.pdf?v=11" target="_blank" rel="noopener">Lire le patch note (PDF)</a></p>');
   if(view==='salle') $('#app').insertAdjacentHTML('beforeend','<p class="score"><button class="main" data-fx="share">Partager ma salle</button></p>');
+  document.querySelectorAll('#app h2').forEach(h=>{const k=Object.keys(TITLES).find(k=>h.textContent.startsWith(k));if(k) h.insertAdjacentHTML('afterbegin',`<span class="ico">${TITLES[k]}</span>`)});
 };
+// rideau et projecteur à l'entrée de la salle
+function curtains(){
+  if(calm()) return;
+  document.querySelectorAll('.seats i.full').forEach((s,i)=>s.style.animationDelay=1100+i*22+'ms');
+  const e=add('curtains','<i></i><i></i><b>🎬 Votre salle</b>');setTimeout(()=>e.remove(),1900);
+  setTimeout(()=>{if(view==='salle') sparks(innerWidth/2,150,60,220)},1100);
+}
 // entrée des pages (une seule fois, pas à chaque clic)
 const fxGo=go;
-go=v=>{fxGo(v);document.body.classList.add('enter');setTimeout(()=>document.body.classList.remove('enter'),600);if(v==='stats'||v==='profil') countUp()};
+go=v=>{fxGo(v);document.body.classList.add('enter');setTimeout(()=>document.body.classList.remove('enter'),600);if(v==='stats'||v==='profil') countUp();if(v==='salle') curtains();scrollTo(0,0)};
 function countUp(){
   if(calm()) return;
   document.querySelectorAll('.tiles strong').forEach(e=>{const to=+e.textContent,t0=performance.now();(function step(t){const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*k);if(k<1&&e.isConnected) requestAnimationFrame(step)})(t0)});
@@ -36,7 +54,7 @@ document.addEventListener('click',ev=>{
   const {a}=b.dataset;
   if(!['seen','fxseen','ok','follow'].includes(a)) return;
   const badges=()=>[...document.querySelectorAll('#panel .got')].map(e=>e.lastChild.textContent);
-  const before=badges(), week=weekCount();
+  const before=badges();
   if(a==='fxseen'||(a==='seen'&&b.getAttribute('aria-pressed')==='false')){
     const s=add('stamp','VU');s.style.cssText=`left:${r.left+r.width/2}px;top:${r.top-70}px`;setTimeout(()=>s.remove(),1000);
     sparks(r.left+r.width/2,r.top,40,120);navigator.vibrate?.(40);
@@ -45,12 +63,10 @@ document.addEventListener('click',ev=>{
     panel();
     const won=badges().filter(x=>!before.includes(x));
     if(won.length) celebrate('Badge débloqué',won.join(', '));
-    else if(week<(db.goal||3)&&weekCount()>=(db.goal||3)) celebrate('Défi réussi','Objectif de la semaine atteint');
   },0);
 },true);
 document.addEventListener('click',async ev=>{
   const x=ev.target.closest('[data-fx]')?.dataset.fx;
-  if(x==='less'||x==='more'){db.goal=Math.min(14,Math.max(1,(db.goal||3)+(x==='more'?1:-1)));save();render()}
   if(x==='share'){
     const text=`Ma salle Aethera : ${$('.score b').textContent} sièges occupés sur 100`;
     try{if(navigator.share) await navigator.share({text,url:location.origin+location.pathname});else{await navigator.clipboard.writeText(text);add('toast','Copié').onanimationend=e=>setTimeout(()=>e.target.remove(),1500)}}catch(e){}

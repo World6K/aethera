@@ -89,12 +89,6 @@ body:is([data-view=stats],[data-view=profil],[data-view=salle]) :is(#search,.pil
 .stamp{position:fixed;z-index:21;translate:-50%;padding:4px 14px;border:4px solid #ffc53d;border-radius:10px;color:#ffc53d;font-size:2rem;font-weight:800;pointer-events:none;animation:stamp 1s forwards}
 .unlock{position:fixed;z-index:20;left:50%;translate:-50%;top:20%;width:min(300px,85%);display:grid;justify-items:center;gap:4px;padding:20px;border-radius:24px;background:var(--card);border:2px solid #ffc53d;box-shadow:0 0 50px #ffc53d66;text-align:center;pointer-events:none;animation:pop .6s cubic-bezier(.2,1.8,.4,1)}
 .unlock i{font-size:3.5rem;font-style:normal;animation:swing 1s 2}
-.goal{width:230px;margin:18px auto 0;border-color:var(--acc);box-shadow:0 14px 40px var(--tint);text-align:center}
-.film .poster{display:grid;justify-items:center;align-content:center;gap:10px;padding:18px 12px;background:radial-gradient(circle at 50% 30%,var(--tint),transparent 70%)}
-.film .ring{flex:none;padding:0;width:120px;height:120px;font-size:1.6rem}
-.goal h3{margin:0}
-.steps{display:flex;align-items:center;justify-content:space-between}.steps em{font-style:normal;font-size:13px}.film .steps button{width:44px}
-.goal.done{border-color:#ffc53d;box-shadow:0 0 30px #ffc53d66}
 .level{text-align:center}
 .on svg{animation:pop .4s cubic-bezier(.2,2,.4,1)}
 h1 img{animation:float 4s ease-in-out infinite}
@@ -106,4 +100,29 @@ h1 img{animation:float 4s ease-in-out infinite}
 @keyframes float{50%{translate:0 -4px}}
 @keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
 html,body{overscroll-behavior-y:none}
-.ring{width:120px;height:120px;border-radius:50%;display:grid!important;place-items:center;background:radial-gradient(var(--card) 58%,transparent 60%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0)}
+body[data-view=profil] #panel{display:none}
+body[data-view=profil] #app{max-width:560px;margin:auto}
+.block{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}.block h3{margin:0 0 12px}
+.me{text-align:center}.me h2{margin:6px 0 0}.rank{color:var(--acc);font-weight:800;margin:10px 0 4px}
+.me .tiles{margin-top:12px}.me .tiles div{background:var(--glass)}.block .badges{margin:0}.block details{background:var(--glass)}
+.block label input{width:100%;margin:4px 0 10px}
+.btn{border:1px solid var(--line);border-radius:99px;padding:9px 15px;color:var(--ink);text-decoration:none}
+.door{width:100%;margin-top:14px;display:grid;justify-items:center;border-radius:22px;padding:18px;border-color:var(--acc);background:linear-gradient(160deg,var(--tint),var(--card));box-shadow:0 0 24px var(--tint)}
+.door span{font-size:2.6rem;animation:float 3s ease-in-out infinite}
+.mega{display:flex;align-items:center;justify-content:center;gap:10px;width:min(320px,100%);margin:22px auto 10px;min-height:70px;font-size:1.3rem;font-weight:800;color:#fff;border:0;background:var(--acc);animation:halo 1.8s ease-in-out infinite}
+.mega span{font-size:2rem;display:inline-block;animation:swing 1.8s ease-in-out infinite}
+.ico{display:inline-block;margin-right:8px;animation:float 3s ease-in-out infinite}
+.enter progress{animation:grow .9s ease-out;transform-origin:left}
+.curtains{position:fixed;inset:0;z-index:14;pointer-events:none;display:grid;place-items:center}
+.curtains i{position:absolute;top:0;bottom:0;width:51%;left:0;background:repeating-linear-gradient(90deg,var(--acc) 0 18px,#0b0b18 44px,var(--acc) 70px);animation:openl 1.3s .5s cubic-bezier(.7,0,.3,1) forwards}
+.curtains i+i{left:auto;right:0;animation-name:openr}
+.curtains b{position:relative;font-size:2rem;color:#fff;text-shadow:0 2px 20px #000;animation:fade 1s .4s forwards}
+[data-view=salle] .seats{filter:drop-shadow(0 0 12px var(--tint))}
+[data-view=salle] .screen{animation:beam 2.5s ease-in-out infinite}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 var(--acc),0 0 18px var(--acc)}50%{box-shadow:0 0 0 12px transparent,0 0 46px var(--acc)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes openl{to{transform:translateX(-101%)}}
+@keyframes openr{to{transform:translateX(101%)}}
+@keyframes fade{to{opacity:0}}
+@keyframes beam{50%{box-shadow:0 -14px 46px var(--acc)}}
+.block .badges,.block .chart{text-align:center}

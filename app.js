@@ -268,7 +268,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   if(e.target.id==='all'){all=e.target.checked;openPerson(person.id,person.name,person.role).catch(fail)}
   if(e.target.id==='pink'){db.pink=e.target.checked;save();document.documentElement.classList.toggle('pink',db.pink)}
-  if(e.target.id==='nom'){db.nom=e.target.value.trim();save();panel()}
+  if(e.target.id==='nom'){db.nom=e.target.value.trim();save();render()}
   if(e.target.id==='sort'){sort=e.target.value;render()}
 
 });
